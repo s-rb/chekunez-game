@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#140d1e">
-  <meta name="description" content="Чекунец: Апокалипсис — браузерный 2D-раннер. Убегай от Чекушки, прыгай через шины и Ладу, подкатывайся под летящие колёса и собирай бонусы.">
+  <meta name="description" content="Чекунец: Апокалипсис — браузерный 2D-раннер. Герой бежит сам: прыгай через шины и Ладу, подкатывайся под летающих цыплят и собирай бонусы.">
   <title>Чекунец: Апокалипсис — 2D-раннер</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23241430'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23ff9a45'/%3E%3Cpath d='M35 14 20 35h11l-3 15 16-22H33z' fill='%23241430'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
@@ -22,14 +22,11 @@
             <span class="logo__small">ЧЕКУНЕЦ</span>
             <span class="logo__big">АПОКАЛИПСИС</span>
           </h1>
-          <p class="tagline">Чекушка уже дышит в затылок. Держи темп, прыгай через хлам, подкатывайся под летящие колёса — и не дай себя догнать.</p>
+          <p class="tagline">Чекушка уже дышит в затылок. Герой бежит сам: прыгай через хлам, подкатывайся под летающих цыплят — и не дай себя догнать.</p>
+
+          <p class="auto-note"><span class="auto-note__dot" aria-hidden="true"></span>Бежать ничего не нужно — герой делает это сам</p>
 
           <div class="controls-grid" aria-label="Управление">
-            <div class="key-row">
-              <kbd>W</kbd>
-              <kbd>→</kbd>
-              <span>держать, чтобы бежать</span>
-            </div>
             <div class="key-row">
               <kbd class="kbd--wide">Пробел</kbd>
               <kbd>↑</kbd>
@@ -37,11 +34,12 @@
             </div>
             <div class="key-row">
               <kbd>↓</kbd>
-              <span>подкат под летящее колесо</span>
+              <kbd>S</kbd>
+              <span>подкат под летающего цыплёнка</span>
             </div>
           </div>
 
-          <p class="touch-tip">На телефоне удобнее горизонтально: держи <b>«БЕЖАТЬ»</b>, а для прыжка и подката жми <b>«ПРЫЖОК»</b> и <b>«ПОДКАТ»</b> внизу экрана.</p>
+          <p class="touch-tip">На телефоне удобнее горизонтально: герой бежит сам, а для прыжка и подката жми <b>«ПРЫЖОК»</b> и <b>«ПОДКАТ»</b> внизу экрана.</p>
 
           <ul class="legend" aria-label="Бонусы">
             <li class="legend__item legend__item--heal">
@@ -57,8 +55,14 @@
               щит
             </li>
             <li class="legend__item legend__item--coin">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.9" class="legend__hole"/></svg>
-              крышки
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <g class="legend__btc" transform="rotate(12 12 12)">
+                  <path class="legend__btc-bars" d="M10.1 5.8v1.7M10.1 16.5v1.7M13.7 5.8v1.7M13.7 16.5v1.7"/>
+                  <path class="legend__btc-b" d="M8.5 7.5h4a2.25 2.25 0 0 1 0 4.5h-4m0 0h4.6a2.25 2.25 0 0 1 0 4.5H8.5z"/>
+                </g>
+              </svg>
+              биткоины
             </li>
           </ul>
 
@@ -67,7 +71,10 @@
               <span>НАЧАТЬ ЗАБЕГ</span>
               <span class="btn__arrow" aria-hidden="true">→</span>
             </button>
-            <span class="hint hint--start">или нажми <kbd>Enter</kbd> / <kbd>→</kbd> / <kbd>W</kbd></span>
+            <button class="btn btn--ghost" id="btnExit" type="button">
+              <span>ВЫХОД</span>
+            </button>
+            <span class="hint hint--start">или нажми <kbd>Enter</kbd> / <kbd>Пробел</kbd></span>
           </div>
 
           <p class="record-line" id="menuRecord" hidden>Лучший результат: <strong id="menuBest">0</strong></p>
@@ -75,7 +82,54 @@
         </div>
       </section>
 
-      <!-- Пауза -->
+      <!-- Выбор героя -->
+      <section class="overlay overlay--center" id="overlayHero" aria-labelledby="heroTitle" hidden>
+        <div class="modal modal--pet">
+          <p class="eyebrow eyebrow--center">перед забегом</p>
+          <h2 class="modal__title" id="heroTitle">ВЫБЕРИ ГЕРОЯ</h2>
+          <p class="modal__sub">Герой бежит по дороге. Выбери, кем играть.</p>
+          <div class="pet-grid">
+            <button class="pet-card" id="btnHero1" type="button">
+              <img src="assets/sprites/hero.png" alt="" class="pet-card__img">
+              <span class="pet-card__name">МЭЛ.СТАНДКАРТНЫЙ</span>
+              <span class="pet-card__desc">Обычный герой</span>
+            </button>
+            <button class="pet-card" id="btnHero8" type="button">
+              <img src="assets/sprites/hero2.png" alt="" class="pet-card__img">
+              <span class="pet-card__name">СУПЕР МЭЛ</span>
+              <span class="pet-card__desc">Супергерой</span>
+            </button>
+          </div>
+          <p class="hint"><kbd>Esc</kbd> — назад в меню</p>
+        </div>
+      </section>
+
+      <!-- Выбор питомца -->
+      <section class="overlay overlay--center" id="overlayPet" aria-labelledby="petTitle" hidden>
+        <div class="modal modal--pet">
+          <p class="eyebrow eyebrow--center">перед забегом</p>
+          <h2 class="modal__title" id="petTitle">ВЫБЕРИ ПИТОМЦА</h2>
+          <p class="modal__sub">Питомец бежит рядом и даёт бонус на весь забег. Можно играть и без него.</p>
+          <div class="pet-grid">
+            <button class="pet-card" id="btnPetNone" type="button">
+              <span class="pet-card__icon" aria-hidden="true">—</span>
+              <span class="pet-card__name">БЕЗ ПИТОМЦА</span>
+              <span class="pet-card__desc">Чистый забег</span>
+            </button>
+            <button class="pet-card" id="btnPet6" type="button">
+              <img src="assets/sprites/pet6.png" alt="" class="pet-card__img">
+              <span class="pet-card__name">КОТОСТЬ</span>
+              <span class="pet-card__desc">+1 жизнь</span>
+            </button>
+            <button class="pet-card" id="btnPet7" type="button">
+              <img src="assets/sprites/pet7.png" alt="" class="pet-card__img">
+              <span class="pet-card__name">БУРМАЛДАЕЦ</span>
+              <span class="pet-card__desc">Щит с самого начала</span>
+            </button>
+          </div>
+          <p class="hint"><kbd>Esc</kbd> — назад в меню</p>
+        </div>
+      </section>
       <section class="overlay overlay--center" id="overlayPause" aria-labelledby="pauseTitle" hidden>
         <div class="modal">
           <p class="eyebrow eyebrow--center">передышка</p>
@@ -119,20 +173,14 @@
 
       <!-- Экранные кнопки для телефонов и планшетов -->
       <div class="touch-controls" id="touchControls" aria-hidden="true">
-        <button class="touch-btn touch-btn--run" id="touchRun" type="button">
-          <span class="touch-btn__icon" aria-hidden="true">→</span>
-          <span>БЕЖАТЬ</span>
+        <button class="touch-btn touch-btn--slide" id="touchSlide" type="button">
+          <span class="touch-btn__icon" aria-hidden="true">↓</span>
+          <span>ПОДКАТ</span>
         </button>
-        <div class="touch-right">
-          <button class="touch-btn touch-btn--slide" id="touchSlide" type="button">
-            <span class="touch-btn__icon" aria-hidden="true">↓</span>
-            <span>ПОДКАТ</span>
-          </button>
-          <button class="touch-btn touch-btn--jump" id="touchJump" type="button">
-            <span class="touch-btn__icon" aria-hidden="true">↑</span>
-            <span>ПРЫЖОК</span>
-          </button>
-        </div>
+        <button class="touch-btn touch-btn--jump" id="touchJump" type="button">
+          <span class="touch-btn__icon" aria-hidden="true">↑</span>
+          <span>ПРЫЖОК</span>
+        </button>
       </div>
     </div>
 

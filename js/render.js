@@ -46,7 +46,7 @@
 
   /* ---------- Персонажи ---------- */
   function drawHeroSprite() {
-    var img = images.hero, menu = state.mode === "menu", over = state.mode === "gameover";
+    var img = state.hero === 8 ? images.hero2 : images.hero, menu = state.mode === "menu", over = state.mode === "gameover";
     var x = state.heroX;
     var feetY = (menu || over) ? GROUND_Y : GROUND_Y - state.jumpY;
     var jumpK = (menu || over) ? 0 : state.jumpY;
@@ -228,37 +228,61 @@
     }
   }
 
-  function drawWheels() {
+  function drawChicks() {
     for (var i = 0; i < state.obstacles.length; i++) {
       var o = state.obstacles[i];
-      if (o.type !== "wheel") continue;
-      var cy = GROUND_Y - C.WHEEL_Y_OFF + Math.sin(state.time * 4.4 + o.seed) * 4;
+      if (o.type !== "chick") continue;
+      var bob = Math.sin(state.time * 4.4 + o.seed) * 2.5;
+      var cy = GROUND_Y - C.CHICK_Y_OFF + bob;
+      var img = images.chick;
       // тень на земле
       ctx.save();
       ctx.fillStyle = "rgba(8, 4, 12, 0.24)";
       ctx.beginPath();
-      ctx.ellipse(o.x, GROUND_Y + 6, 27, 6, 0, 0, TAU);
+      ctx.ellipse(o.x, GROUND_Y + 6, 24, 6, 0, 0, TAU);
       ctx.fill();
-      // воздушный след
-      ctx.strokeStyle = "rgba(255, 190, 120, 0.22)";
-      ctx.lineWidth = 3;
+      // воздушный след позади
+      ctx.strokeStyle = "rgba(255, 214, 160, 0.26)";
+      ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.arc(o.x + 19, cy, o.drawR * 0.9, -0.62, 0.34);
+      ctx.arc(o.x + 22, cy + 2, 27, -0.62, 0.34);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(255, 220, 170, 0.12)";
+      ctx.strokeStyle = "rgba(255, 230, 190, 0.14)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(o.x + 38, cy, o.drawR * 0.62, -0.5, 0.22);
+      ctx.arc(o.x + 41, cy + 2, 18, -0.5, 0.22);
       ctx.stroke();
       ctx.restore();
-      Actors.drawWheel(ctx, o.x, cy, o.drawR, state.time * 8.5 + o.seed);
+      // сам летающий цыплёнок
+      ctx.save();
+      ctx.translate(o.x, cy);
+      ctx.rotate(Math.sin(state.time * 4.4 + o.seed + 0.9) * 0.055);
+      if (img && img.complete && img.naturalWidth) {
+        ctx.drawImage(img, -C.CHICK_W / 2, -C.CHICK_H / 2, C.CHICK_W, C.CHICK_H);
+      } else {
+        ctx.fillStyle = "#f0d89a";
+        Actors.roundedRect(ctx, -C.CHICK_W / 2, -C.CHICK_H / 2, C.CHICK_W, C.CHICK_H, 12);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
   function drawBonuses() {
     for (var i = 0; i < state.bonuses.length; i++) {
-      Actors.drawBonus(ctx, state.bonuses[i], state.time);
+      var b = state.bonuses[i];
+      if (b.type === "energy" && images.boost9 && images.boost9.complete && images.boost9.naturalWidth) {
+        var x = b.x;
+        var y = b.y + Math.sin(state.time * 3.1 + (b.seed || 0)) * 4;
+        var h = b.r * 2.6;
+        var w = Math.round(images.boost9.naturalWidth * h / images.boost9.naturalHeight);
+        ctx.save();
+        ctx.drawImage(images.boost9, x - w / 2, y - h / 2, w, h);
+        ctx.restore();
+      } else {
+        Actors.drawBonus(ctx, b, state.time);
+      }
     }
   }
 
@@ -394,7 +418,7 @@
 
     // сердца
     var lowPulse = state.hearts === 1 ? 1 + 0.09 * Math.sin(state.time * 8) : 1;
-    for (var i = 0; i < C.MAX_HEARTS; i++) {
+    for (var i = 0; i < state.maxHearts; i++) {
       var filled = i < state.hearts;
       var pulse = filled && i === 0 ? lowPulse : 1;
       Actors.drawHeart(ctx, 42 + i * 40, 44, 27, filled, pulse);
@@ -489,15 +513,15 @@
       if (state.hintT > 0) {
         var ha = clamp(state.hintT / 0.8, 0, 1);
         if (C.IS_COARSE) {
-          drawKeyHint(W / 2, 100, "ДЕРЖИ КНОПКУ «БЕЖАТЬ»", { alpha: ha, noKey: true, fill: "rgba(14, 9, 22, 0.74)" });
+          drawKeyHint(W / 2, 100, "ГЕРОЙ БЕЖИТ САМ — ЖМИ «ПРЫЖОК» / «ПОДКАТ»", { alpha: ha, noKey: true, fill: "rgba(14, 9, 22, 0.74)" });
         } else {
-          drawKeyHint(W / 2, 100, "ИЛИ → — ЧТОБЫ БЕЖАТЬ", { alpha: ha, key: "W" });
+          drawKeyHint(W / 2, 100, "ГЕРОЙ БЕЖИТ САМ: ПРОБЕЛ — ПРЫЖОК, ↓ — ПОДКАТ", { alpha: ha, noKey: true, fill: "rgba(14, 9, 22, 0.74)" });
         }
       }
-      if (state.wheelHint > 0) {
-        var wa = clamp(state.wheelHint / 0.45, 0, 1);
+      if (state.chickHint > 0) {
+        var wa = clamp(state.chickHint / 0.45, 0, 1);
         var bounce = Math.sin(state.time * 11) * 2;
-        drawKeyHint(W / 2, 146 + bounce, C.IS_COARSE ? "ПОДКАТ: ЖМИ «ПОДКАТ»" : "ЛЕТИТ КОЛЕСО — ЖМИ", {
+        drawKeyHint(W / 2, 146 + bounce, C.IS_COARSE ? "ПОДКАТ: ЖМИ «ПОДКАТ»" : "ЛЕТИТ ЦЫПЛЁНОК — ЖМИ", {
           alpha: wa, key: "↓", noKey: C.IS_COARSE,
           fill: "rgba(66, 17, 27, 0.86)", stroke: "rgba(255, 150, 110, 0.7)", color: "#ffe3d2"
         });
@@ -506,7 +530,20 @@
     ctx.restore();
   }
 
-  /* ---------- Атмосферные оверлеи ---------- */
+  function drawPet() {
+    var pet = state.pet;
+    if (pet !== 6 && pet !== 7) return;
+    var img = pet === 6 ? images.pet6 : images.pet7;
+    if (!img || !img.complete || !img.naturalWidth) return;
+    var x = state.heroX - 78;
+    var bob = -Math.abs(Math.sin(state.runPhase * 1.05)) * 4;
+    var h = C.PET_H;
+    var w = Math.round(img.naturalWidth * h / img.naturalHeight);
+    ctx.save();
+    if (state.mode === "gameover") ctx.globalAlpha = 0.85;
+    ctx.drawImage(img, x - w / 2, GROUND_Y - h + bob, w, h);
+    ctx.restore();
+  }
   function drawAmbientOverlays() {
     var g = getGrads();
     ctx.fillStyle = g.vignette;
@@ -547,6 +584,7 @@
     var mode = state.mode;
     if (mode === "menu") {
       drawChaserSprite();
+      drawPet();
       drawHeroSprite();
       drawParticles();
       drawFloaters();
@@ -554,16 +592,18 @@
       drawGroundObstacles();
       drawBonuses();
       drawChaserSprite();
+      drawPet();
       drawHeroSprite();
-      drawWheels();
+      drawChicks();
       drawParticles();
       drawFloaters();
     } else {
       drawGroundObstacles();
       drawBonuses();
       drawChaserSprite();
+      drawPet();
       drawHeroSprite();
-      drawWheels();
+      drawChicks();
       drawParticles();
       drawFloaters();
       if (state.boost > 0 && mode === "playing") drawSpeedLines();

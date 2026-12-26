@@ -15,7 +15,8 @@
     BOOST_MULT: 1.34, BOOST_TIME: 5.5, BOOST_SCORE_MULT: 2,
     GRAVITY: 2400, JUMP_V: 960, SLIDE_TIME: 0.58,
     START_GRACE: 1.7,
-    WHEEL_Y_OFF: 86, WHEEL_R: 31,
+    CHICK_Y_OFF: 116, CHICK_R: 31, CHICK_W: 46, CHICK_H: 68,
+    PET_H: 72,
     TIRE_W: 98, TIRE_H: 82, CAR_W: 217, CAR_H: 98,
     MAX_HEARTS: 3,
     STUN_TIME: 0.58, INVULN_TIME: 1.65, SHIELD_INVULN: 1.15,
@@ -41,6 +42,8 @@
   var canvas = $("game");
   var ctx = canvas.getContext("2d");
   var overlayStart = $("overlayStart");
+  var overlayHero = $("overlayHero");
+  var overlayPet = $("overlayPet");
   var overlayPause = $("overlayPause");
   var overlayOver = $("overlayOver");
   var elPauseScore = $("pauseScore"), elPauseDist = $("pauseDist");
@@ -50,24 +53,32 @@
   var elNewRecord = $("newRecordBadge");
   var elMenuRecord = $("menuRecord"), elMenuBest = $("menuBest");
   var frameEl = $("frame");
-  var btnStart = $("btnStart"), btnResume = $("btnResume");
+  var btnStart = $("btnStart"), btnResume = $("btnResume"), btnExit = $("btnExit");
+  var btnHero1 = $("btnHero1"), btnHero8 = $("btnHero8");
+  var btnPetNone = $("btnPetNone"), btnPet6 = $("btnPet6"), btnPet7 = $("btnPet7");
   var btnRestartFromPause = $("btnRestartFromPause");
   var btnRetry = $("btnRetry"), btnMenu = $("btnMenu");
-  var touchRun = $("touchRun"), touchJump = $("touchJump"), touchSlide = $("touchSlide");
+  var touchJump = $("touchJump"), touchSlide = $("touchSlide");
 
   /* ---------- Ресурсы ---------- */
-  var images = { hero: new Image(), chaser: new Image(), tires: new Image(), car: new Image() };
+  var images = { hero: new Image(), hero2: new Image(), chaser: new Image(), tires: new Image(), car: new Image(), chick: new Image(), pet6: new Image(), pet7: new Image(), boost9: new Image() };
   images.hero.src = "assets/sprites/hero.png";
+  images.hero2.src = "assets/sprites/hero2.png";
+  images.boost9.src = "assets/sprites/boost9.png";
   images.chaser.src = "assets/sprites/chaser.png";
   images.tires.src = "assets/sprites/tires.png";
   images.car.src = "assets/sprites/car.png";
+  images.chick.src = "assets/sprites/chick.png";
+  images.pet6.src = "assets/sprites/pet6.png";
+  images.pet7.src = "assets/sprites/pet7.png";
 
   /* ---------- Состояние ---------- */
   var state = {
     mode: "menu",
     time: 0, bgTravel: 0, lastTs: 0,
     heroX: C.HERO_X, chaserX: C.HERO_X - C.START_GAP, gap: C.START_GAP,
-    hearts: C.MAX_HEARTS, shield: false, boost: 0,
+    hearts: C.MAX_HEARTS, maxHearts: C.MAX_HEARTS, shield: false, boost: 0,
+    hero: 1, pet: 0,
     invuln: 0, stun: 0,
     jumpY: 0, vy: 0, onGround: true,
     sliding: false, slideT: 0, jumpBuffer: 0, slideBuffer: 0,
@@ -76,11 +87,9 @@
     best: 0, newRecord: false, overReason: "",
     obstacles: [], bonuses: [], particles: [], floaters: [],
     nextSpawnAt: 0, nextBonusSpawnAt: 0, patterns: 0, bonusGroups: 0,
-    hintT: 0, wheelHint: 0, wheelHints: 0, grace: 0,
+    hintT: 0, chickHint: 0, chickHints: 0, grace: 0,
     hitFlash: 0, shieldFlash: 0, shake: 0, dustAcc: 0, sparkAcc: 0
   };
-
-  var held = { run: false, down: false };
 
   function syncTouch() {
     if (frameEl) frameEl.classList.toggle("is-playing", state.mode === "playing");
@@ -168,13 +177,13 @@
       type = "tire";
     } else {
       var r = Math.random();
-      var wheelP = 0.30;
+      var chickP = 0.30;
       var carP = 0.25;
       var doubleP = p > 0.30 ? 0.10 + p * 0.10 : 0;
-      var lastWheel = state.obstacles.length && state.obstacles[state.obstacles.length - 1].type === "wheel";
-      if (r < wheelP) type = lastWheel ? "tire" : "wheel";
-      else if (r < wheelP + carP) type = "car";
-      else if (r < wheelP + carP + doubleP) type = "doubleTire";
+      var lastChick = state.obstacles.length && state.obstacles[state.obstacles.length - 1].type === "chick";
+      if (r < chickP) type = lastChick ? "tire" : "chick";
+      else if (r < chickP + carP) type = "car";
+      else if (r < chickP + carP + doubleP) type = "doubleTire";
       else type = "tire";
     }
 
@@ -194,9 +203,9 @@
       patternW = C.CAR_W;
     } else {
       state.obstacles.push({
-        type: "wheel", x: x, drawR: C.WHEEL_R, seed: rand(0, 6.28), hinted: false
+        type: "chick", x: x, drawR: C.CHICK_R, seed: rand(0, 6.28), hinted: false
       });
-      patternW = C.WHEEL_R * 2;
+      patternW = C.CHICK_W;
     }
 
     var gapT = lerp(1.32, 0.94, p) + Math.random() * 0.42;
@@ -209,7 +218,7 @@
     var lo = x - 160, hi = x + w + 160;
     for (var i = 0; i < state.obstacles.length; i++) {
       var o = state.obstacles[i];
-      var half = o.type === "wheel" ? o.drawR : (o.type === "car" ? C.CAR_W / 2 : C.TIRE_W / 2);
+      var half = o.type === "chick" ? o.drawR : (o.type === "car" ? C.CAR_W / 2 : C.TIRE_W / 2);
       if (o.x + half > lo && o.x - half < hi) return true;
     }
     return false;
@@ -221,9 +230,9 @@
     var r = Math.random();
     var type = "coin";
     if (state.bonusGroups > 0) {
-      if (r < 0.16) type = "energy";
-      else if (r < 0.33) type = "shield";
-      else if (r < 0.50) type = "medkit";
+      if (r < 0.34) type = "energy";
+      else if (r < 0.50) type = "shield";
+      else if (r < 0.66) type = "medkit";
       else type = "coin";
     }
 
@@ -252,7 +261,7 @@
     for (i = 0; i < items.length; i++) state.bonuses.push(items[i]);
     state.bonusGroups++;
     var arrival = state.traveled + offset;
-    state.nextBonusSpawnAt = arrival + width + 700 + Math.random() * 480 - offset;
+    state.nextBonusSpawnAt = arrival + width + 462 + Math.random() * 286 - offset;
   }
 
   /* ---------- Герой: действия ---------- */
@@ -358,10 +367,13 @@
       var o = state.obstacles[i];
       if (o.x < state.heroX - 200 || o.x > state.heroX + 200) continue;
       var hit = false, hx = o.x, hy = GROUND_Y - 60;
-      if (o.type === "wheel") {
-        var wy = GROUND_Y - C.WHEEL_Y_OFF;
-        hit = circleHitsBox(o.x, wy, o.drawR * 0.9, b);
-        hy = wy;
+      if (o.type === "chick") {
+        var cy = GROUND_Y - C.CHICK_Y_OFF;
+        // цыплёнка нельзя перепрыгнуть: хитбокс тянется вверх,
+        // но подкат под него всё ещё проходит (герой при подкате низкий)
+        hit = (b.x2 > o.x - o.drawR) && (b.x1 < o.x + o.drawR) &&
+              (b.y2 > cy - 260) && (b.y1 < cy + o.drawR);
+        hy = cy;
       } else {
         hit = (b.x2 > o.x - o.halfW) && (b.x1 < o.x + o.halfW) && (b.y2 > o.top);
       }
@@ -386,11 +398,11 @@
 
     if (bn.type === "coin") {
       state.scoreF += 25;
-      addFloater("+25", tx, ty - 26, 21, "#ffe08a");
-      burstSparks(tx, ty, 6, 190, "255, 220, 110", "255, 250, 210");
+      addFloater("+25", tx, ty - 26, 21, "#ffbd4a");
+      burstSparks(tx, ty, 6, 190, "247, 150, 35", "255, 244, 200");
       Sfx.coin();
     } else if (bn.type === "medkit") {
-      if (state.hearts < C.MAX_HEARTS) {
+      if (state.hearts < state.maxHearts) {
         state.hearts++;
         addFloater("+1 ЖИЗНЬ", tx, ty - 30, 24, "#ff9baa");
       } else {
@@ -429,14 +441,12 @@
     if (state.mode !== "playing") return;
     state.overReason = reason;
     state.mode = "gameover";
-    held.run = false;
-    held.down = false;
 
     state.sliding = false; state.slideT = 0;
     state.jumpY = 0; state.vy = 0; state.onGround = true;
     state.stun = 0; state.invuln = 0; state.jumpBuffer = 0; state.slideBuffer = 0;
     state.boost = 0; state.shield = false;
-    state.hintT = 0; state.wheelHint = 0; state.grace = 0;
+    state.hintT = 0; state.chickHint = 0; state.grace = 0;
     state.gap = C.CATCH_GAP - 6;
     state.chaserX = state.heroX - state.gap;
 
@@ -447,7 +457,7 @@
 
     elOverTitle.textContent = reason === "caught" ? "ТЕБЯ ДОГНАЛИ!" : "СИЛЫ КОНЧИЛИСЬ!";
     elOverSub.textContent = reason === "caught"
-      ? "Чекушка не отставала ни на шаг. Не отпускай W или →!"
+      ? "Чекушка догнала, пока ты приходил в себя после удара!"
       : "Хлам и Чекушка тебя доконали. В следующий раз хватай аптечки!";
     elOverScore.textContent = formatNum(state.score);
     elOverDist.textContent = formatNum(Math.floor(state.traveled / C.METER_PX)) + " м";
@@ -475,19 +485,21 @@
     } catch (err) { /* ignore */ }
   }
 
-  function startRun() {
+  function startRun(hero, pet) {
     Sfx.unlock();
+    if (hero !== undefined) state.hero = hero;
+    if (pet !== undefined) state.pet = pet;
     state.mode = "playing";
     overlayStart.hidden = true;
+    overlayHero.hidden = true;
+    overlayPet.hidden = true;
     overlayPause.hidden = true;
     overlayOver.hidden = true;
     blurActive();
 
-    held.run = false;
-    held.down = false;
-
-    state.hearts = C.MAX_HEARTS;
-    state.shield = false;
+    state.maxHearts = C.MAX_HEARTS + (state.pet === 6 ? 1 : 0);
+    state.hearts = state.maxHearts;
+    state.shield = (state.pet === 7);
     state.boost = 0;
     state.invuln = 0.7;
     state.stun = 0;
@@ -504,7 +516,7 @@
     state.nextSpawnAt = 480;
     state.nextBonusSpawnAt = 1680;
     state.hintT = 3.2;
-    state.wheelHint = 0; state.wheelHints = 0;
+    state.chickHint = 0; state.chickHints = 0;
     state.grace = C.START_GRACE;
     state.hitFlash = 0; state.shieldFlash = 0; state.shake = 0;
     state.dustAcc = 0; state.sparkAcc = 0;
@@ -519,8 +531,6 @@
   function pauseRun() {
     if (state.mode !== "playing") return;
     state.mode = "paused";
-    held.run = false;
-    held.down = false;
     elPauseScore.textContent = formatNum(state.score);
     elPauseDist.textContent = formatNum(Math.floor(state.traveled / C.METER_PX)) + " м";
     overlayPause.hidden = false;
@@ -531,11 +541,9 @@
   function resumeRun() {
     if (state.mode !== "paused") return;
     state.mode = "playing";
-    held.run = false;
-    held.down = false;
     overlayPause.hidden = true;
     state.lastTs = 0;
-    // короткая авто-фора после паузы: время снова взяться за →
+    // короткая авто-фора после паузы, чтобы освоиться после возвращения
     state.grace = Math.max(state.grace, 0.9);
     blurActive();
     syncTouch();
@@ -544,9 +552,9 @@
 
   function goMenu() {
     state.mode = "menu";
-    held.run = false;
-    held.down = false;
     overlayStart.hidden = false;
+    overlayHero.hidden = true;
+    overlayPet.hidden = true;
     overlayPause.hidden = true;
     overlayOver.hidden = true;
     state.obstacles = []; state.bonuses = []; state.particles = []; state.floaters = [];
@@ -598,7 +606,7 @@
     state.shieldFlash = Math.max(0, state.shieldFlash - 3.4 * dt);
     state.shake = Math.max(0, state.shake - 34 * dt);
     state.hintT = Math.max(0, state.hintT - dt);
-    state.wheelHint = Math.max(0, state.wheelHint - dt);
+    state.chickHint = Math.max(0, state.chickHint - dt);
     state.jumpBuffer = Math.max(0, state.jumpBuffer - dt);
     state.slideBuffer = Math.max(0, state.slideBuffer - dt);
     state.grace = Math.max(0, state.grace - dt);
@@ -610,17 +618,16 @@
 
     var p = progress();
 
-    // погоня: отрыв/сокращение дистанции
+    // погоня: герой бежит сам. Вне оглушения отрыв растёт до предела,
+    // а пока герой оглушён ударом — Чекушка приближается
     if (state.grace > 0) {
-      // первые мгновения после старта герой автоматически держит темп
+      // короткая авто-фора после старта или паузы
       state.gap = Math.min(C.MAX_GAP, state.gap + 64 * dt);
     } else if (state.stun > 0) {
       state.gap -= (172 + 52 * p) * dt;
-    } else if (held.run) {
+    } else {
       state.gap += (134 - 24 * p) * dt;
       if (state.boost > 0) state.gap += 72 * dt;
-    } else {
-      state.gap -= (140 + 46 * p) * dt;
     }
     state.gap = Math.min(state.gap, C.MAX_GAP);
     state.chaserX = state.heroX - state.gap;
@@ -677,12 +684,12 @@
     state.scoreF += (dx / C.METER_PX) * (state.boost > 0 ? C.BOOST_SCORE_MULT : 1);
     state.score = Math.max(0, Math.floor(state.scoreF));
 
-    // подсказка про колесо
+    // подсказка про летающего цыплёнка
     for (i = 0; i < state.obstacles.length; i++) {
       o = state.obstacles[i];
-      if (o.type === "wheel" && !o.hinted && o.x > state.heroX && o.x - state.heroX < 600) {
+      if (o.type === "chick" && !o.hinted && o.x > state.heroX && o.x - state.heroX < 600) {
         o.hinted = true;
-        if (state.wheelHints < 3) { state.wheelHints++; state.wheelHint = 1.8; }
+        if (state.chickHints < 3) { state.chickHints++; state.chickHint = 1.8; }
       }
     }
 
@@ -748,18 +755,19 @@
     }
 
     if (mode === "menu") {
+      if (code === "Escape" && (!overlayPet.hidden || !overlayHero.hidden)) {
+        e.preventDefault();
+        overlayHero.hidden = true;
+        overlayPet.hidden = true;
+        return;
+      }
       if (code === "Enter" || code === "NumpadEnter" || code === "Space") {
         if (isButton(document.activeElement)) return; // пусть сработает сама кнопка
         e.preventDefault();
-        if (!e.repeat) startRun();
+        if (!e.repeat && overlayHero.hidden && overlayPet.hidden) overlayHero.hidden = false;
         return;
       }
-      if (code === "ArrowRight" || code === "KeyD" || code === "KeyW") {
-        e.preventDefault();
-        if (!e.repeat) { startRun(); held.run = true; }
-        return;
-      }
-      if (code === "ArrowUp" || code === "ArrowDown" || code === "KeyS") e.preventDefault();
+      if (code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight") e.preventDefault();
       return;
     }
 
@@ -775,7 +783,7 @@
         if (!e.repeat) resumeRun();
         return;
       }
-      if (code === "ArrowUp" || code === "ArrowDown" || code === "ArrowRight" || code === "KeyW" || code === "KeyS" || code === "KeyD") e.preventDefault();
+      if (code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight") e.preventDefault();
       return;
     }
 
@@ -786,35 +794,20 @@
         if (!e.repeat) startRun();
         return;
       }
-      if (code === "ArrowRight" || code === "ArrowUp" || code === "ArrowDown" || code === "KeyW" || code === "KeyS" || code === "KeyD") e.preventDefault();
+      if (code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight") e.preventDefault();
       return;
     }
 
-    // mode === "playing"
-    if (code === "ArrowRight" || code === "KeyD" || code === "KeyW") {
-      e.preventDefault();
-      held.run = true;
-    } else if (code === "ArrowUp" || code === "Space") {
+    // mode === "playing": герой бежит сам, клавиши нужны только для прыжка и подката
+    if (code === "ArrowUp" || code === "Space") {
       e.preventDefault();
       if (!e.repeat) tryJump();
     } else if (code === "ArrowDown" || code === "KeyS") {
       e.preventDefault();
-      held.down = true;
       if (!e.repeat) trySlide();
-    } else if (code === "Enter" || code === "NumpadEnter") {
+    } else if (code === "Enter" || code === "NumpadEnter" || code === "ArrowLeft" || code === "ArrowRight") {
       e.preventDefault();
     }
-  }
-
-  function onKeyUp(e) {
-    var code = e.code;
-    if (code === "ArrowRight" || code === "KeyD" || code === "KeyW") held.run = false;
-    else if (code === "ArrowDown" || code === "KeyS") held.down = false;
-  }
-
-  function releaseAll() {
-    held.run = false;
-    held.down = false;
   }
 
   function bindButton(btn, handler) {
@@ -903,25 +896,26 @@
     if (document.fonts && document.fonts.load) {
       try {
         document.fonts.load("400 32px 'Russo One'", "ОЧКИ 0123456789");
-        document.fonts.load("800 15px Rubik", "ДИСТАНЦИЯ ЖМИ →");
-        document.fonts.load("900 22px Rubik", "Ч");
+        document.fonts.load("800 15px Rubik", "ГЕРОЙ БЕЖИТ САМ: ПРОБЕЛ — ПРЫЖОК, ↓ — ПОДКАТ");
       } catch (err) { /* ignore */ }
     }
 
-    bindButton(btnStart, function () { startRun(); });
+    bindButton(btnStart, function () { overlayHero.hidden = false; });
+    bindButton(btnExit, function () { try { window.close(); } catch (e) {} });
+    bindButton(btnHero1, function () { state.hero = 1; overlayHero.hidden = true; overlayPet.hidden = false; });
+    bindButton(btnHero8, function () { state.hero = 8; overlayHero.hidden = true; overlayPet.hidden = false; });
+    bindButton(btnPetNone, function () { startRun(state.hero, 0); });
+    bindButton(btnPet6, function () { startRun(state.hero, 6); });
+    bindButton(btnPet7, function () { startRun(state.hero, 7); });
     bindButton(btnResume, function () { resumeRun(); });
     bindButton(btnRestartFromPause, function () { startRun(); });
     bindButton(btnRetry, function () { startRun(); });
     bindButton(btnMenu, function () { goMenu(); });
 
-    bindHoldButton(touchRun,
-      function () { if (state.mode === "playing") held.run = true; },
-      function () { held.run = false; });
     bindHoldButton(touchJump, function () { tryJump(); }, null);
-    bindHoldButton(touchSlide, function () { if (state.mode === "playing") held.down = true; trySlide(); }, function () { held.down = false; });
+    bindHoldButton(touchSlide, function () { if (state.mode === "playing") trySlide(); }, null);
 
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("resize", resizeCanvas);
 
     canvas.addEventListener("pointerdown", function (e) {
@@ -944,18 +938,16 @@
     canvas.addEventListener("pointerleave", function () { canvas.style.cursor = "default"; });
 
     window.addEventListener("blur", function () {
-      releaseAll();
       if (state.mode === "playing") pauseRun();
     });
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden) {
-        releaseAll();
-        if (state.mode === "playing") pauseRun();
-      }
+      if (document.hidden && state.mode === "playing") pauseRun();
     });
 
     // стартовые оверлеи
     overlayStart.hidden = false;
+    overlayHero.hidden = true;
+    overlayPet.hidden = true;
     overlayPause.hidden = true;
     overlayOver.hidden = true;
 

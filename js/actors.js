@@ -1,4 +1,4 @@
-/* Векторные элементы: колесо-препятствие, бонусы, иконки HUD. */
+/* Векторные элементы: бонусы и иконки HUD. */
 (function () {
   "use strict";
 
@@ -60,105 +60,12 @@
     ctx.restore();
   }
 
-  /* Летящее колесо-препятствие */
-  function drawWheel(ctx, x, y, r, rot) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    // тёмный контур и лёгкое свечение
-    ctx.fillStyle = "rgba(8, 4, 12, 0.35)";
-    ctx.beginPath();
-    ctx.arc(0, 0, r + 3, 0, TAU);
-    ctx.fill();
-
-    ctx.rotate(rot);
-
-    // шина
-    ctx.fillStyle = "#16121d";
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, TAU);
-    ctx.fill();
-
-    ctx.fillStyle = "#25202e";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.82, 0, TAU);
-    ctx.fill();
-
-    // протектор
-    ctx.lineCap = "butt";
-    for (var i = 0; i < 18; i++) {
-      var a = (i / 18) * TAU;
-      ctx.strokeStyle = "rgba(5, 3, 8, 0.72)";
-      ctx.lineWidth = r * 0.1;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86);
-      ctx.lineTo(Math.cos(a) * r * 0.99, Math.sin(a) * r * 0.99);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255, 240, 225, 0.1)";
-      ctx.lineWidth = r * 0.035;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a + 0.1) * r * 0.86, Math.sin(a + 0.1) * r * 0.86);
-      ctx.lineTo(Math.cos(a + 0.1) * r * 0.98, Math.sin(a + 0.1) * r * 0.98);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "rgba(255, 190, 130, 0.2)";
-    ctx.lineWidth = r * 0.055;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.78, 0, TAU);
-    ctx.stroke();
-
-    // диск
-    var rim = ctx.createLinearGradient(-r * 0.5, -r * 0.5, r * 0.5, r * 0.5);
-    rim.addColorStop(0, "#f7f1e8");
-    rim.addColorStop(0.35, "#b9b0aa");
-    rim.addColorStop(0.68, "#736c78");
-    rim.addColorStop(1, "#ddd5cc");
-    ctx.fillStyle = rim;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.54, 0, TAU);
-    ctx.fill();
-
-    ctx.fillStyle = "#191420";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.42, 0, TAU);
-    ctx.fill();
-
-    // спицы
-    ctx.fillStyle = rim;
-    for (var s = 0; s < 5; s++) {
-      ctx.save();
-      ctx.rotate((s / 5) * TAU);
-      roundedRect(ctx, r * 0.08, -r * 0.055, r * 0.42, r * 0.11, r * 0.03);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // ступица
-    ctx.fillStyle = "#2b2533";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.16, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = "#d9d1c6";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.075, 0, TAU);
-    ctx.fill();
-
-    // блик
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
-    ctx.lineWidth = r * 0.055;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.9, -2.52, -1.86);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
   function bonusColors(type) {
     if (type === "medkit") return { main: "#ff7787", soft: "rgba(255, 100, 120, ", rgb: "255, 110, 130" };
     if (type === "energy") return { main: "#ffd34f", soft: "rgba(255, 200, 70, ", rgb: "255, 205, 80" };
     if (type === "shield") return { main: "#78e7ff", soft: "rgba(100, 220, 255, ", rgb: "110, 225, 255" };
-    return { main: "#ffcc6b", soft: "rgba(255, 195, 95, ", rgb: "255, 195, 95" };
+    // биткоин: фирменный оранжевый
+    return { main: "#f9a11b", soft: "rgba(247, 147, 26, ", rgb: "247, 150, 35" };
   }
 
   function drawMedkit(ctx, x, y) {
@@ -251,47 +158,57 @@
     ctx.stroke();
   }
 
-  function drawCoin(ctx, x, y, r) {
+  function drawBitcoin(ctx, x, y, r) {
     ctx.save();
     ctx.translate(x, y);
-    // зубчики крышки
-    ctx.fillStyle = "#d98c28";
-    var teeth = 14;
-    for (var i = 0; i < teeth; i++) {
-      var a = (i / teeth) * TAU;
-      ctx.beginPath();
-      ctx.ellipse(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.17, r * 0.11, a, 0, TAU);
-      ctx.fill();
-    }
-    // основа
+    // тёмный ободок и золотая монета
     var g = ctx.createLinearGradient(-r, -r, r, r);
-    g.addColorStop(0, "#fff0a8");
-    g.addColorStop(0.42, "#ffc64f");
-    g.addColorStop(1, "#e98a26");
+    g.addColorStop(0, "#ffd35c");
+    g.addColorStop(0.45, "#f9a11b");
+    g.addColorStop(1, "#dd7207");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(106, 50, 14, 0.6)";
+    ctx.lineWidth = Math.max(2, r * 0.11);
+    ctx.strokeStyle = "#8a4206";
     ctx.stroke();
-    // внутренний ободок
-    ctx.lineWidth = Math.max(1.4, r * 0.1);
-    ctx.strokeStyle = "rgba(125, 63, 16, 0.5)";
+
+    // блик по верхнему краю
+    ctx.strokeStyle = "rgba(255, 246, 204, 0.7)";
+    ctx.lineWidth = Math.max(1.6, r * 0.09);
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.74, 0, TAU);
+    ctx.arc(0, 0, r * 0.8, Math.PI * 1.06, Math.PI * 1.56);
     ctx.stroke();
-    ctx.strokeStyle = "rgba(255, 250, 220, 0.6)";
-    ctx.lineWidth = Math.max(1.2, r * 0.07);
+
+    // знак ₿: белая «B» с двумя вертикальными штрихами, с наклоном как в логотипе
+    ctx.rotate(0.2);
+    ctx.translate(-0.055 * r, 0);
+    var s = r;
+    ctx.fillStyle = "#fffaf0";
+    // вертикальные штрихи, выступающие сверху и снизу
+    roundedRect(ctx, -0.07 * s, -0.66 * s, 0.13 * s, 1.32 * s, 0.04 * s);
+    ctx.fill();
+    roundedRect(ctx, 0.17 * s, -0.66 * s, 0.13 * s, 1.32 * s, 0.04 * s);
+    ctx.fill();
+    // буква «B»
+    ctx.strokeStyle = "#fffaf0";
+    ctx.lineWidth = s * 0.17;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.74, Math.PI * 1.05, Math.PI * 1.55);
+    ctx.moveTo(-0.24 * s, -0.42 * s);
+    ctx.lineTo(-0.24 * s, 0.42 * s);
+    ctx.moveTo(-0.24 * s, -0.42 * s);
+    ctx.lineTo(0.1 * s, -0.42 * s);
+    ctx.bezierCurveTo(0.36 * s, -0.42 * s, 0.36 * s, -0.04 * s, 0.1 * s, -0.04 * s);
+    ctx.lineTo(-0.24 * s, -0.04 * s);
+    ctx.moveTo(-0.24 * s, -0.04 * s);
+    ctx.lineTo(0.16 * s, -0.04 * s);
+    ctx.bezierCurveTo(0.44 * s, -0.04 * s, 0.44 * s, 0.42 * s, 0.16 * s, 0.42 * s);
+    ctx.lineTo(-0.24 * s, 0.42 * s);
     ctx.stroke();
-    // буква «Ч» — крышка от Чекушки
-    ctx.fillStyle = "#6a3410";
-    ctx.font = "900 " + Math.round(r * 1.12) + "px Rubik, Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("Ч", 0, r * 0.05);
     ctx.restore();
   }
 
@@ -314,7 +231,7 @@
 
     ctx.save();
     if (b.type === "coin") {
-      drawCoin(ctx, x, y, b.r);
+      drawBitcoin(ctx, x, y, b.r);
     } else if (b.type === "medkit") {
       drawMedkit(ctx, x, y);
     } else if (b.type === "energy") {
@@ -405,13 +322,12 @@
     roundedRect: roundedRect,
     heartPath: heartPath,
     drawHeart: drawHeart,
-    drawWheel: drawWheel,
     drawBonus: drawBonus,
     drawShieldIcon: drawShieldIcon,
     drawBoltIcon: drawBoltIcon,
     drawSpeakerIcon: drawSpeakerIcon,
     drawPauseIcon: drawPauseIcon,
-    drawCoin: drawCoin,
+    drawBitcoin: drawBitcoin,
     drawShield: drawShield
   };
 })();

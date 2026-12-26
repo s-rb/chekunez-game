@@ -18,9 +18,8 @@
 
 ## Input and state gotchas
 
-- Controls are hold-to-run: `W`, `ArrowRight`, or `D` set `held.run`; `Space`/`ArrowUp` jump; `ArrowDown`/`S` slide; `P`/`Escape` pause/resume; `M` toggles mute; `R` restarts; `Escape` on game over returns to menu. See `onKeyDown`/`onKeyUp` in `game.js`.
-- When changing key handling, update all affected places: `onKeyDown` mode branches and `preventDefault` lists, `onKeyUp`, `releaseAll`, touch handlers, menu hints in `index.html`, in-game hints in `js/render.js`, game-over copy in `js/game.js`, and `README.md`.
-- `held.run` is cleared on start, pause, resume, and game over. A player/test must press the run key again after resuming; `START_GRACE` / resume `grace` only provide a short automatic head start.
+- Controls: the hero runs automatically. `Space`/`ArrowUp` jump; `ArrowDown`/`S` slide; `P`/`Escape` pause/resume; `M` toggles mute; `R` restarts; `Escape` on game over returns to menu. See `onKeyDown` in `game.js`.
+- `held` state is gone; running is automatic and only `state.stun` / `state.grace` affect the chase gap. `START_GRACE` / resume `grace` only provide a short automatic head start.
 - Touch controls are shown only for coarse pointers and only while playing: CSS keys off `.frame.is-playing`, toggled by `syncTouch()` in `game.js`. Call it after any transition that changes `state.mode`.
 - `state.lastTs = 0` is the loop reset sentinel used on transitions; the loop clamps `dt` to 0.034 s.
 - Persistent keys are `chekunec_apocalypse_best_v1` (best score) and `chekunec_apocalypse_muted_v1` (mute flag). Keep existing keys stable unless a migration is intentional.
