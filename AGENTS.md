@@ -27,7 +27,7 @@
 
 ## Assets and content
 
-- Root `1.jpg`-`4.jpg` are raw source images only and are never loaded by the game. Runtime sprites are the pre-cut PNGs in `assets/sprites/` (`hero`, `chaser`, `tires`, `car`).
+- Root `1.jpg`-`4.jpg` and `5.webp`-`9.webp` are raw source images only and are never loaded by the game. Runtime sprites are the pre-cut PNGs in `assets/sprites/` (`hero`, `hero2`, `chaser`, `tires`, `car`, `chick`, `pet6`, `pet7`, `boost9`).
 - There is no sprite-extraction script or image tooling in the repo. Do not assume sprites can be regenerated from the JPGs with local tooling.
 - `assets/sprites/tires.png` has translucent stock watermarks from `3.jpg` baked into the tire area. This is a known, documented limitation; it cannot be fixed by CSS/canvas and needs a clean source image plus a new cutout.
 - Fonts are four local WOFF2 subsets in `assets/fonts/`, wired through `@font-face` and `unicode-range` in `css/style.css`. Keep them local; the game must render offline.

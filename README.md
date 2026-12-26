@@ -58,9 +58,9 @@ js/actors.js          векторные элементы: бонусы, ико�
 js/backdrop.js        процедурный фон: закат, руины, пустошь, дорога
 js/render.js          отрисовка мира, персонажей, частиц и HUD
 js/game.js            логика, физика, спавн, столкновения, ввод, рекорд
-assets/sprites/       вырезанные спрайты: hero, chaser, tires, car, chick (летающий цыплёнок из 5.webp)
+assets/sprites/       вырезанные спрайты: hero, hero2, chaser, tires, car, chick, pet6, pet7, boost9
 assets/fonts/         локальные шрифты Rubik и Russo One (кириллица + латиница)
-1.jpg … 4.jpg, 5.webp исходные картинки
+1.jpg … 4.jpg, 5.webp … 9.webp исходные картинки (в игре не загружаются)
 ```
 
 ## Об ассетах
